@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LifeBalance — Menaxho jetën dhe financat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">L</span><span>life<span class="brand-light">balance</span></span></a>
+    <div class="side-label">MENUJA</div>
+    <a class="nav active" href="#overview"><span>▦</span> Përmbledhja</a>
+    <a class="nav" href="#transactions"><span>↗</span> Transaksionet</a>
+    <a class="nav" href="#goals"><span>◎</span> Qëllimet e mia</a>
+    <div class="sidebar-bottom">
+      <div class="tip-icon">✦</div>
+      <strong>Një hap i vogël çdo ditë.</strong>
+      <p>Planifiko sot, qëllimet e tua janë më afër nesër.</p>
+      <span class="version">LIFEBALANCE · VERSION 1.0</span>
+    </div>
+  </aside>
+
+  <main class="main" id="overview">
+    <header class="topbar">
+      <div><div class="eyebrow">E PREMTE, 21 NËNTOR 2026</div><h1>Përshëndetje! <span class="wave">✦</span></h1><p class="muted">Ja një pasqyrë e progresit tënd financiar.</p></div>
+      <div class="profile"><div class="avatar">23</div><div><strong>My dashboard</strong><small>Personal space</small></div></div>
+    </header>
+
+    <section class="summary-grid">
+      <article class="summary-card balance-card">
+        <div class="card-top"><span>Bilanci total</span><span class="card-icon">◈</span></div>
+        <div class="amount">€{{ '%.2f'|format(totals.income - totals.expenses) }}</div>
+        <div class="card-foot"><span class="dot"></span> Të ardhura minus shpenzime</div>
+      </article>
+      <article class="summary-card">
+        <div class="card-top"><span>Të ardhurat</span><span class="card-icon green">↙</span></div>
+        <div class="amount">€{{ '%.2f'|format(totals.income) }}</div>
+        <div class="card-foot positive">＋ Të gjitha të ardhurat e regjistruara</div>
+      </article>
+      <article class="summary-card">
+        <div class="card-top"><span>Shpenzimet</span><span class="card-icon orange">↗</span></div>
+        <div class="amount">€{{ '%.2f'|format(totals.expenses) }}</div>
+        <div class="card-foot">Shpenzimet e regjistruara</div>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel" id="transactions">
+        <div class="panel-heading"><div><h2>Transaksionet e fundit</h2><p class="muted">Mbaji nën kontroll hyrjet dhe daljet.</p></div><button class="primary-btn" onclick="openModal('transaction-modal')">＋ Shto transaksion</button></div>
+        {% if transactions %}
+        <div class="transaction-list">
+          {% for tx in transactions %}
+          <div class="transaction">
+            <div class="tx-symbol {{ 'income' if tx.kind == 'income' else 'expense' }}">{{ '↙' if tx.kind == 'income' else '↗' }}</div>
+            <div class="tx-info"><strong>{{ tx.title }}</strong><small>{{ tx.category }} · {{ tx.tx_date }}</small></div>
+            <div class="tx-amount {{ 'positive' if tx.kind == 'income' else '' }}">{{ '+' if tx.kind == 'income' else '−' }}€{{ '%.2f'|format(tx.amount) }}</div>
+            <form method="post" action="{{ url_for('delete_transaction', tx_id=tx.id) }}" onsubmit="return confirm('A dëshiron ta fshish këtë transaksion?')"><button class="icon-btn" title="Fshij">×</button></form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}<div class="empty">Nuk ka transaksione ende. Shto të parin!</div>{% endif %}
+      </article>
+
+      <article class="panel spending-panel">
+        <div class="panel-heading"><div><h2>Ku po shkojnë paratë?</h2><p class="muted">Ndarja sipas kategorive.</p></div></div>
+        {% if categories %}
+          {% set max_amount = categories[0].amount %}
+          <div class="category-list">
+          {% for item in categories %}
+            <div class="category-row"><div class="category-meta"><span>{{ item.category }}</span><strong>€{{ '%.2f'|format(item.amount) }}</strong></div><div class="track"><div class="bar" style="width: {{ (item.amount / max_amount * 100)|round|int }}%"></div></div></div>
+          {% endfor %}
+          </div>
+        {% else %}<div class="empty">Shto shpenzime për të parë statistikat.</div>{% endif %}
+        <div class="spending-note"><span>✦</span> Këshillë: cakto një limit mujor për secilën kategori.</div>
+      </article>
+    </section>
+
+    <section class="panel goals-panel" id="goals">
+      <div class="panel-heading"><div><h2>Qëllimet e mia</h2><p class="muted">Çdo kursim të afron me diçka që dëshiron.</p></div><button class="secondary-btn" onclick="openModal('goal-modal')">＋ Shto qëllim</button></div>
+      <div class="goals-grid">
+      {% for goal in goals %}
+        <div class="goal-card">
+          <div class="goal-top"><div class="goal-icon">◎</div><form method="post" action="{{ url_for('delete_goal', goal_id=goal.id) }}" onsubmit="return confirm('Të fshihet ky qëllim?')"><button class="icon-btn" title="Fshij">×</button></form></div>
+          <h3>{{ goal.title }}</h3><div class="goal-numbers"><strong>€{{ '%.0f'|format(goal.saved) }}</strong><span>nga €{{ '%.0f'|format(goal.target) }}</span></div>
+          <div class="track goal-track"><div class="bar" style="width: {{ [goal.saved / goal.target * 100, 100]|min }}%"></div></div>
+          <div class="goal-bottom"><span>{{ ((goal.saved / goal.target) * 100)|round|int }}% e përfunduar</span><span>{{ goal.deadline or 'Pa afat' }}</span></div>
+          <form class="save-form" method="post" action="{{ url_for('save_goal', goal_id=goal.id) }}"><input type="number" name="amount" min="0.01" step="0.01" placeholder="Shuma €" required><button class="save-btn">＋ Kursim</button></form>
+        </div>
+      {% else %}<div class="empty">Nuk ke shtuar qëllime ende.</div>{% endfor %}
+      </div>
+    </section>
+    <footer>Ndërtuar për të të ndihmuar të krijosh zakone të mira. <span>LifeBalance © 2026</span></footer>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="transaction-modal" onclick="backdropClose(event,'transaction-modal')"><div class="modal"><button class="close" onclick="closeModal('transaction-modal')">×</button><div class="eyebrow">FINANCAT E TUA</div><h2>Shto transaksion</h2><p class="muted">Regjistro një të ardhur ose shpenzim të ri.</p>
+<form method="post" action="{{ url_for('add_transaction') }}" class="form">
+<label>Lloji<select name="kind"><option value="expense">Shpenzim</option><option value="income">E ardhur</option></select></label>
+<label>Përshkrimi<input name="title" placeholder="p.sh. Blerje në market" required maxlength="80"></label>
+<label>Kategoria<select name="category"><option>Ushqim</option><option>Banesa</option><option>Transport</option><option>Lifestyle</option><option>Shëndet</option><option>Arsim</option><option>Paga</option><option>Freelance</option><option>Tjetër</option></select></label>
+<label>Shuma (€)<input type="number" name="amount" min="0.01" step="0.01" placeholder="0.00" required></label>
+<label>Data<input type="date" name="tx_date" value="{{ today if today else '' }}"></label>
+<button class="primary-btn full">Ruaj transaksionin</button></form></div></div>
+
+<div class="modal-backdrop" id="goal-modal" onclick="backdropClose(event,'goal-modal')"><div class="modal"><button class="close" onclick="closeModal('goal-modal')">×</button><div class="eyebrow">PLANIFIKO TË ARDHMEN</div><h2>Krijo një qëllim</h2><p class="muted">Vendos një objektiv dhe puno drejt tij.</p>
+<form method="post" action="{{ url_for('add_goal') }}" class="form">
+<label>Emri i qëllimit<input name="title" placeholder="p.sh. Pushime verore" required maxlength="80"></label>
+<label>Shuma e synuar (€)<input type="number" name="target" min="1" step="0.01" placeholder="1000" required></label>
+<label>Afati (opsional)<input type="date" name="deadline"></label>
+<button class="primary-btn full">Krijo qëllimin</button></form></div></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
